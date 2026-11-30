@@ -40,6 +40,12 @@ Usage as python module
     # Save as PNG the range of used cells in test.xlsx on page named "Sheet1"
     excel2img.export_img("test.xlsx", "test.png", "Sheet1", None)
 
+    # Fit column widths before capturing the image. The workbook is opened read-only.
+    excel2img.export_img("test.xlsx", "test.png", "Sheet1", autofit=True)
+
+    # Fit the columns using cells B1:Q5 on the sheet being exported
+    excel2img.export_img("test.xlsx", "test.png", "Sheet1", autofit="B1:Q5")
+
     # Save as BMP the range B2:C15 in test.xlsx on page named "Sheet2"
     excel2img.export_img("test.xlsx", "test.bmp", "", "Sheet2!B2:C15")
 
@@ -56,6 +62,10 @@ Usage from command line
 
     # Save as PNG the range of used cells in test.xlsx on page "Sheet2"
     python excel2img.py test.xlsx test.png -p Sheet2
+
+    # Fit columns using the exported cells or a specific range
+    python excel2img.py test.xlsx test.png -p Sheet2 --autofit
+    python excel2img.py test.xlsx test.png -p Sheet2 --autofit-range B1:Q5
 
     # Save as PNG the range "MyNamedRange"
     python excel2img.py test.xlsx test.png -r MyNamedRange

@@ -55,7 +55,6 @@ class ExcelFile(object):
 
         try:
             self.workbook = self.app.Workbooks.Open(excel_pathname, ReadOnly=True)
-            self.workbook.UpdateLink(Name=self.workbook.LinkSources())
         except:
             self.close()
             raise IOError('Failed to open %s'%filename)
@@ -72,7 +71,7 @@ class ExcelFile(object):
 
 
 def export_img(fn_excel, fn_image, page=None, _range=None, autofit=None):
-    """ Exports images from excel file """
+    """Export an image, optionally fitting columns to the exported cells or a given range."""
 
     output_ext = os.path.splitext(fn_image)[1].upper()
     if output_ext not in ('.GIF', '.BMP', '.PNG'):
@@ -87,7 +86,6 @@ def export_img(fn_excel, fn_image, page=None, _range=None, autofit=None):
             if page is None: page = 1
             try:
                 rng = excel.workbook.Sheets(page).UsedRange
-                
             except com_error:
                 raise Exception("Failed locating used cell range on page %s"%page)
             except AttributeError:
@@ -107,11 +105,16 @@ def export_img(fn_excel, fn_image, page=None, _range=None, autofit=None):
             except com_error:
                 raise Exception("Failed locating range %s"%(_range))
 
-        if autofit is not None:
-            if autofit == True:
-                rng.Columns.AutoFit()
+        if autofit:
+            if autofit is True:
+                # A sheet with a single shape can be exported but has no cell range to fit.
+                columns = getattr(rng, 'Columns', None)
+            elif '!' in autofit:
+                columns = excel.workbook.Application.Range(autofit).Columns
             else:
-                excel.workbook.Application.Range(autofit).Columns.AutoFit()
+                columns = rng.Parent.Range(autofit).Columns
+            if columns is not None:
+                columns.AutoFit()
 
         # excel.workbook.Activate() # Trying to solve intermittent CopyPicture failure (didn't work, only becomes worse)
         # rng.Parent.Activate()     # http://answers.microsoft.com/en-us/msoffice/forum/msoffice_excel-msoffice_custom/
@@ -148,17 +151,12 @@ if __name__ == '__main__':
             ''')
     parser.add_option('-p', '--page', help='pick a page (sheet) by page name. When not specified (and RANGE either not specified or doesn\'t imply a page), first page will be selected')
     parser.add_option('-r', '--range', metavar='RANGE', dest='_range', help='pick a range, in Excel notation. When not specified all used cells on a page will be selected')
-    parser.add_option('-F', '--autofit', action='store_true', help='Autofit the column for all range')
-    parser.add_option('-f', '--autofit-range', metavar='RANGE', dest='_af_range', help='Autofit the column based on range provided')
+    parser.add_option('-F', '--autofit', action='store_true', help='fit column widths to the exported cells')
+    parser.add_option('-f', '--autofit-range', metavar='RANGE', dest='_af_range', help='fit column widths to the cells in RANGE')
     opts, args = parser.parse_args()
 
     if len(args) != 2:
         parser.print_help(sys.stderr)
         parser.exit()
-    
-    args_autofit = None
-    if opts.autofit is not None:
-        args_autofit = True
-    elif opts._af_range is not None:
-        args_autofit = opts._af_range
-    export_img(args[0], args[1], opts.page, opts._range, args_autofit)
+
+    export_img(args[0], args[1], opts.page, opts._range, opts.autofit or opts._af_range)
